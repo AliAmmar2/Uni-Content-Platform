@@ -76,13 +76,7 @@ export class MajorPage implements OnInit, OnDestroy {
 
           this.toastr.success(
             'Major deleted successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           return;
@@ -93,13 +87,7 @@ export class MajorPage implements OnInit, OnDestroy {
 
           this.toastr.error(
             majorDetailsState.error?.message || 'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
         }
       })

@@ -105,12 +105,7 @@ export class EditCoursePage implements OnInit, OnDestroy {
 
           if (courseDetailsState.status === CourseStatusEnum.createSuccess) {
             this.toastr.clear();
-            this.toastr.success('Course created successfully', 'Success', {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            });
+            this.toastr.success('Course created successfully', 'Success', { timeOut: 4000 });
 
             this.goToCoursesPage();
             return;
@@ -118,12 +113,7 @@ export class EditCoursePage implements OnInit, OnDestroy {
 
           if (courseDetailsState.status === CourseStatusEnum.updateSuccess) {
             this.toastr.clear();
-            this.toastr.success('Course updated successfully', 'Success', {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            });
+            this.toastr.success('Course updated successfully', 'Success', { timeOut: 4000 });
 
             this.goToCoursesPage();
             return;
@@ -136,13 +126,7 @@ export class EditCoursePage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.error(
               courseDetailsState.error?.message || 'Something went wrong',
-              'Error',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 4000
-              }
+              'Error', { timeOut: 4000 }
             );
 
             return;

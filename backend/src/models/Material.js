@@ -46,4 +46,6 @@ const materialSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+materialSchema.index({ course: 1, approvalStatus: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Material", materialSchema);

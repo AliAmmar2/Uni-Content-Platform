@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CourseModel } from './models/course.model';
@@ -15,16 +15,6 @@ export class CourseClient {
   constructor(private http: HttpClient) {
   }
 
-  private getAuthOptions() {
-    const token = localStorage.getItem('accessToken');
-
-    return {
-      headers: new HttpHeaders({
-        Authorization: `Bearer ${token}`
-      })
-    };
-  }
-
   public getAllCoursesFiltered(params?: {
     major?: string;
     academicYear?: number;
@@ -34,7 +24,6 @@ export class CourseClient {
     return this.http.get<CourseModel[]>(
       this.API_URL,
       {
-        ...this.getAuthOptions(),
         params: params as any
       }
     );
@@ -42,59 +31,51 @@ export class CourseClient {
 
   public getAllCourses(): Observable<CourseModel[]> {
     return this.http.get<CourseModel[]>(
-      `${this.API_URL}/all`,
-      this.getAuthOptions()
+      `${this.API_URL}/all`
     );
   }
 
   public getCoursesByMajor(majorId: string): Observable<CourseModel[]> {
     return this.http.get<CourseModel[]>(
-      `${this.API_URL}/by-major/${majorId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/by-major/${majorId}`
     );
   }
 
   public getMyMajorCourses(): Observable<CourseModel[]> {
     return this.http.get<CourseModel[]>(
-      `${this.API_URL}/my-major`,
-      this.getAuthOptions()
+      `${this.API_URL}/my-major`
     );
   }
 
   public getCourseById(id: string): Observable<CourseDetailsModel> {
     return this.http.get<CourseDetailsModel>(
-      `${this.API_URL}/${id}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${id}`
     );
   }
 
   public createCourse(dto: CourseForCreationDto): Observable<any> {
     return this.http.post(
       this.API_URL,
-      dto,
-      this.getAuthOptions()
+      dto
     );
   }
 
   public updateCourse(id: string, dto: CourseForUpdateDto): Observable<any> {
     return this.http.put(
       `${this.API_URL}/${id}`,
-      dto,
-      this.getAuthOptions()
+      dto
     );
   }
 
   public deleteCourse(id: string): Observable<any> {
     return this.http.delete(
-      `${this.API_URL}/${id}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${id}`
     );
   }
 
   public getCourseMaterials(courseId: string): Observable<any> {
     return this.http.get(
-      `${this.API_URL}/${courseId}/materials`,
-      this.getAuthOptions()
+      `${this.API_URL}/${courseId}/materials`
     );
   }
 }

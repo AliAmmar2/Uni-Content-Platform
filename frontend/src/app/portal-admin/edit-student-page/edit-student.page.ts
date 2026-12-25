@@ -169,13 +169,7 @@ export class EditStudentPage implements OnInit, OnDestroy {
         ) {
           this.toastr.success(
             'Student created successfully, student should verify email',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           this.goToStudentsPage();
@@ -187,13 +181,7 @@ export class EditStudentPage implements OnInit, OnDestroy {
         ) {
           this.toastr.success(
             'Student updated successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Success', { timeOut: 4000 }
           );
 
           this.goToStudentsPage();
@@ -207,13 +195,7 @@ export class EditStudentPage implements OnInit, OnDestroy {
           this.toastr.error(
             studentDetails.error?.message ||
             'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
 
           return;

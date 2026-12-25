@@ -1,19 +1,14 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const controller = require("../controllers/admin.controller");
+const {adminOnly, superAdminOnly} = require("../middleware/auth");
 
-const adminController = require("../controllers/admin.controller");
-const auth = require("../middleware/admin-auth.middleware");
-const {requireSuperAdmin} = require("../middleware/super-admin-roles.middleware");
+// Normal admins can see and edit only themselves; the controller checks that and role changes.
+router.get("/me", adminOnly, controller.getMe);
+router.put("/:id", adminOnly, controller.updateAdmin);
 
-// MUST be logged in first
-router.use(auth);
-
-router.get("/me", adminController.getMe);
-// ONLY SUPER ADMIN can manage admins
-router.post("/", requireSuperAdmin, adminController.createAdmin);
-router.get("/", requireSuperAdmin, adminController.getAllAdmins);
-router.get("/:id", requireSuperAdmin, adminController.getAdminById);
-router.put("/:id", adminController.updateAdmin);
-router.delete("/:id", requireSuperAdmin, adminController.deleteAdmin);
+router.get("/", superAdminOnly, controller.getAllAdmins);
+router.post("/", superAdminOnly, controller.createAdmin);
+router.get("/:id", superAdminOnly, controller.getAdminById);
+router.delete("/:id", superAdminOnly, controller.deleteAdmin);
 
 module.exports = router;

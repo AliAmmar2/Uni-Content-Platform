@@ -6,7 +6,6 @@ const bcrypt = require("bcrypt");
 // adjust path if needed
 const Admin = require("../src/models/Admin");
 
-console.log("Mongo URI:", process.env.MONGO_URI);
 
 async function seedAdmins() {
     try {

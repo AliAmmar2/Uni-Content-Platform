@@ -20,7 +20,7 @@ import {
   UpdatePasswordBySuperadminFormGroupInterface
 } from '../interfaces/update-password-by-superadmin-form-group.interface';
 import { UpdatePasswordDto } from '../../login-page/dto/update-password.dto';
-import { UpdatePasswordFormInterface } from '../interfaces/update-password-form.interface';
+import { UpdatePasswordFormInterface } from '../../login-page/interface/update-password-form.interface';
 
 @Injectable({ providedIn: 'root' })
 export class StudentService {

@@ -99,13 +99,7 @@ export class EditAdminPage implements OnInit, OnDestroy {
         if (adminDetails.status === AdminStatusEnum.createSuccess) {
           this.toastr.success(
             'Admin created successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           this.goToAdminsPage();
@@ -115,13 +109,7 @@ export class EditAdminPage implements OnInit, OnDestroy {
         if (adminDetails.status === AdminStatusEnum.updateSuccess) {
           this.toastr.success(
             'Admin updated successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           this.goToAdminsPage();
@@ -134,13 +122,7 @@ export class EditAdminPage implements OnInit, OnDestroy {
           this.toastr.error(
             adminDetails.error?.message ||
             'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
 
           return;

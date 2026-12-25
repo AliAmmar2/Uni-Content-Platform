@@ -1,26 +1,11 @@
-const express = require("express");
-const rateLimit = require("express-rate-limit");
-
-const router = express.Router();
+const router = require("express").Router();
 const controller = require("../controllers/auth.controller");
-const authMiddleware = require("../middleware/student-auth.middleware");
+const limits = require("../middleware/rate-limits");
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { message: "Too many login attempts. Please try again later." }
-});
-
-const registerLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 5,
-  message: { message: "Too many registration attempts. Please try again later." }
-});
-
-router.post("/register", registerLimiter, controller.register);
+router.post("/register", limits.register, controller.register);
 router.post("/verify-email", controller.verifyEmail);
-router.post("/login", loginLimiter, controller.login);
-router.post("/forgot-password",controller.forgotPassword);
-router.post( "/reset-password", controller.resetPassword);
+router.post("/login", limits.studentLogin, controller.login);
+router.post("/forgot-password", limits.forgotPassword, controller.forgotPassword);
+router.post("/reset-password", limits.resetPassword, controller.resetPassword);
 
 module.exports = router;

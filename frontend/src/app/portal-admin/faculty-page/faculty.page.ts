@@ -98,13 +98,7 @@ export class FacultyPage implements OnInit, OnDestroy {
 
           this.toastr.success(
             'Faculty deleted successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           return;
@@ -115,13 +109,7 @@ export class FacultyPage implements OnInit, OnDestroy {
 
           this.toastr.error(
             facultyDetailsState.error?.message || 'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
         }
       })

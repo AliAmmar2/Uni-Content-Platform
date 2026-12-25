@@ -63,31 +63,6 @@ export class MaterialEffect {
     )
   );
 
-  // public uploadMaterial$ = createEffect(() =>
-  //   this.actions$.pipe(
-  //     ofType(MaterialActions.uploadMaterial),
-  //     switchMap((action) => {
-  //       return this.materialService
-  //         .uploadMaterial(action.material)
-  //         .pipe(
-  //           switchMap(() => {
-  //             return [
-  //               MaterialActions.uploadMaterialSuccess(),
-  //               MaterialActions.resetMaterialState()
-  //             ];
-  //           }),
-  //           catchError((error) => {
-  //             return of(
-  //               MaterialActions.uploadMaterialFailure({
-  //                 error: error.error
-  //               })
-  //             );
-  //           })
-  //         );
-  //     })
-  //   )
-  // );
-
   public uploadMaterial$ = createEffect(() =>
     this.actions$.pipe(
       ofType(MaterialActions.uploadMaterial),

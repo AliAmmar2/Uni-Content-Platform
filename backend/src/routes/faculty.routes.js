@@ -1,23 +1,11 @@
-const express = require("express");
-const router = express.Router();
-
-const anyAuthMiddleware = require("../middleware/any-auth.middleware");
-const authAdmin = require("../middleware/admin-auth.middleware");
-
+const router = require("express").Router();
 const controller = require("../controllers/faculty.controller");
+const {anyUser, adminOnly} = require("../middleware/auth");
 
-// Get all faculties (any logged-in user)
-router.get("/", anyAuthMiddleware, controller.getAllFaculties);
-
-// Create faculty (ADMIN only)
-router.post("/", authAdmin, controller.createFaculty);
-
-router.get("/:id", authAdmin, controller.getFacultyById);
-
-// Update faculty (ADMIN only)
-router.put("/:id", authAdmin, controller.updateFaculty);
-
-// Delete faculty (ADMIN only)
-router.delete("/:id", authAdmin, controller.deleteFaculty);
+router.get("/", anyUser, controller.getAllFaculties);
+router.post("/", adminOnly, controller.createFaculty);
+router.get("/:id", adminOnly, controller.getFacultyById);
+router.put("/:id", adminOnly, controller.updateFaculty);
+router.delete("/:id", adminOnly, controller.deleteFaculty);
 
 module.exports = router;

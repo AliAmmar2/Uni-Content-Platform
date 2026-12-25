@@ -122,13 +122,7 @@ export class CoursesPage implements OnInit, AfterViewInit, OnDestroy {
 
           this.toastr.success(
             'Course deleted successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           return;
@@ -139,13 +133,7 @@ export class CoursesPage implements OnInit, AfterViewInit, OnDestroy {
 
           this.toastr.error(
             courseDetailsState.error?.message || 'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
         }
       })
@@ -275,6 +263,7 @@ export class CoursesPage implements OnInit, AfterViewInit, OnDestroy {
     void this.router.navigate([
       '/admin',
       this.adminId,
+      'courses',
       courseId,
       'materials'
     ]);

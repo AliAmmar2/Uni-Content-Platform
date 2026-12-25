@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FacultyModel } from './models/faculty.model';
@@ -13,21 +13,10 @@ export class FacultyClient {
 
   constructor(private http: HttpClient) {}
 
-  private getAuthOptions() {
-    const token = localStorage.getItem('accessToken');
-
-    return {
-      headers: new HttpHeaders({
-        Authorization: `Bearer ${token}`
-      })
-    };
-  }
-
 
   public getFaculties(): Observable<Array<FacultyModel>> {
     return this.http.get<Array<FacultyModel>>(
-      this.API_URL,
-      this.getAuthOptions()
+      this.API_URL
     );
   }
 
@@ -36,15 +25,13 @@ export class FacultyClient {
   ): Observable<any> {
     return this.http.post(
       this.API_URL,
-      faculty,
-      this.getAuthOptions()
+      faculty
     );
   }
 
   public getFacultyById(facultyId: string): Observable<FacultyDetailsModel> {
     return this.http.get<FacultyDetailsModel>(
-      `${this.API_URL}/${facultyId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${facultyId}`
     );
   }
 
@@ -54,15 +41,13 @@ export class FacultyClient {
   ): Observable<any> {
     return this.http.put(
       `${this.API_URL}/${facultyId}`,
-      faculty,
-      this.getAuthOptions()
+      faculty
     );
   }
 
   public deleteFaculty(facultyId: string): Observable<any> {
     return this.http.delete(
-      `${this.API_URL}/${facultyId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${facultyId}`
     );
   }
 }

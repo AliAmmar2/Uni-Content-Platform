@@ -168,13 +168,7 @@ export class StudentLoginPage {
                       this.toastrService.success(
                         response?.message ||
                         'Password reset email sent',
-                        'Success',
-                        {
-                          positionClass: 'toast-top-right',
-                          progressBar: true,
-                          closeButton: true,
-                          timeOut: 3000
-                        }
+                        'Success'
                       );
 
                       dialogRef.close();
@@ -186,13 +180,7 @@ export class StudentLoginPage {
                       this.toastrService.error(
                         error?.error?.message ||
                         'Something went wrong',
-                        'Error',
-                        {
-                          positionClass: 'toast-top-right',
-                          progressBar: true,
-                          closeButton: true,
-                          timeOut: 4000
-                        }
+                        'Error', { timeOut: 4000 }
                       );
                     }
                   });
@@ -262,13 +250,7 @@ export class StudentLoginPage {
 
                       this.toastrService.error(
                         error?.error?.message || 'Something went wrong',
-                        'Error',
-                        {
-                          positionClass: 'toast-top-right',
-                          progressBar: true,
-                          closeButton: true,
-                          timeOut: 4000
-                        }
+                        'Error', { timeOut: 4000 }
                       );
                     }
                   });

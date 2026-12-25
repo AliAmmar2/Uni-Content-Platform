@@ -26,7 +26,7 @@ import { NgxMdDialogService } from '../components/mat-dialog/service/ngx-md-dial
     LetDirective
   ],
   templateUrl: './students-page.component.html',
-  styleUrl: './student-page.component.scss'
+  styleUrl: '../portal-admin/portal-admin-page.component.scss'
 })
 export class StudentsPageComponent implements OnInit {
   public studentId: string;
@@ -42,13 +42,6 @@ export class StudentsPageComponent implements OnInit {
   private ngxMdDialogService = inject(NgxMdDialogService);
 
   ngOnInit(): void {
-    const accessToken = localStorage.getItem('accessToken');
-
-    if (!accessToken) {
-      void this.router.navigate(['/login']);
-      return;
-    }
-
     this.studentId = this.activatedRoute.snapshot.paramMap.get('universityId');
 
     this.store.dispatch(StudentActions.loadMe());

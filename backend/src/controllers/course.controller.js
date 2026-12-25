@@ -2,475 +2,90 @@ const Course = require("../models/Course");
 const Material = require("../models/Material");
 const Major = require("../models/Major");
 const Student = require("../models/Student");
+const HttpError = require("../utils/http-error");
+const {requireMajor, findCourseFor} = require("../utils/course-access");
+const {requireAll, requireUnique, found} = require("../utils/checks");
 
-// CREATE COURSE
+const withMajor = (query) => query.populate("major", "name code");
+
+const readCourse = async (body = {}, options) => {
+    const {name, code, description, credits, major, academicYear, calendarYear, semester} = body;
+    requireAll([name, code, major, academicYear, calendarYear, credits, semester]);
+    found(await Major.findById(major), "Major");
+    await requireUnique(Course, {code}, "Course code already exists", options);
+    await requireUnique(Course, {major, name}, "Course name already exists in this major", options);
+    return {name, code, description: description || "", credits, major, academicYear, calendarYear, semester};
+};
+
 exports.createCourse = async (req, res) => {
-    try {
-        const {
-            name,
-            code,
-            description,
-            credits,
-            major,
-            academicYear,
-            calendarYear,
-            semester
-        } = req.body;
-
-        if (
-            !name ||
-            !code ||
-            !major ||
-            !academicYear ||
-            !calendarYear ||
-            !credits ||
-            !semester
-        ) {
-            return res.status(400).json({
-                message: "Missing required fields"
-            });
-        }
-
-        const majorExists = await Major.findById(major);
-
-        if (!majorExists) {
-            return res.status(404).json({
-                message: "Major not found"
-            });
-        }
-
-        const existingCourseByCode = await Course.findOne({
-            code
-        });
-
-        if (existingCourseByCode) {
-            return res.status(409).json({
-                message: "Course code already exists"
-            });
-        }
-
-        const existingCourseByNameInMajor = await Course.findOne({
-            major,
-            name
-        });
-
-        if (existingCourseByNameInMajor) {
-            return res.status(409).json({
-                message: "Course name already exists in this major"
-            });
-        }
-
-        const course = await Course.create({
-            name,
-            code,
-            description: description || "",
-            credits,
-            major,
-            academicYear,
-            calendarYear,
-            semester
-        });
-
-        const populatedCourse = await Course.findById(course._id)
-            .populate("major", "name code");
-
-        return res.status(201).json({
-            message: "Course created successfully",
-            course: populatedCourse
-        });
-
-    } catch (error) {
-        console.error("CREATE COURSE ERROR:", error);
-
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-exports.getAllCourses = async (req, res) => {
-    try {
-        const courses = await Course.find()
-            .populate("major", "name code")
-            .sort({createdAt: -1});
-
-        return res.json(courses);
-
-    } catch (error) {
-        console.error("GET ALL COURSES ERROR:", error);
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-// get all courses by major Id
-exports.getCoursesByMajor = async (req, res) => {
-    try {
-        const {majorId} = req.params;
-        const user = req.user;
-
-        // ❌ If not admin or student → block
-        if (!["ADMIN", "STUDENT"].includes(user.userType)) {
-            return res.status(403).json({
-                message: "Forbidden"
-            });
-        }
-
-        // 🎓 STUDENT → must match their own major
-        if (user.userType === "STUDENT") {
-            const studentMajor = user.data.major?.toString();
-
-            if (studentMajor !== majorId) {
-                return res.status(403).json({
-                    message: "Access denied: not your major"
-                });
-            }
-        }
-
-        // 👑 ADMIN → no restriction
-
-        const courses = await Course.find({major: majorId})
-            .populate("major", "name code")
-            .sort({academicYear: 1, semester: 1});
-
-        return res.json(courses);
-
-    } catch (error) {
-        console.error("GET COURSES BY MAJOR ERROR:", error);
-
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-//by filter
-exports.getAllCoursesFiltered = async (req, res) => {
-    try {
-        const {major, calendarYear, academicYear} = req.query;
-
-        const filter = {};
-
-        if (major) filter.major = major;
-        if (calendarYear) filter.calendarYear = Number(calendarYear);
-        if (academicYear) filter.academicYear = Number(academicYear);
-
-        const courses = await Course.find(filter)
-            .populate("major", "name code")
-            .sort({
-                academicYear: 1,
-                semester: 1,
-                name: 1
-            });
-
-        return res.json(courses);
-
-    } catch (error) {
-        console.error("FETCH COURSES ERROR:", error);
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-
-exports.getMyMajorCourses = async (req, res) => {
-    try {
-        const student = await Student.findById(req.user.id)
-            .select('major academicYear calendarYear');
-
-        if (!student) {
-            return res.status(404).json({
-                message: 'Student not found'
-            });
-        }
-
-        if (!student.major) {
-            return res.status(400).json({
-                message: 'Student major not found'
-            });
-        }
-
-        const courses = await Course.find({
-            major: student.major,
-            academicYear: student.academicYear,
-            calendarYear: student.calendarYear
-        })
-            .populate('major', 'name code')
-            .sort({ semester: 1, code: 1 });
-
-        res.json(courses);
-
-    } catch (err) {
-        console.error(err);
-
-        res.status(500).json({
-            message: err.message
-        });
-    }
-};
-
-exports.getCourseById = async (req, res) => {
-    try {
-
-        const course = await Course.findById(req.params.id)
-            .populate("major", "name code");
-
-        if (!course) {
-            return res.status(404).json({
-                message: "Course not found"
-            });
-        }
-
-        // 👑 ADMIN → full access
-        if (req.user.userType === "ADMIN") {
-            return res.json(course);
-        }
-
-        // 🎓 STUDENT → only same major
-        if (req.user.userType === "STUDENT") {
-
-            const student = req.user.data;
-
-            const isAllowed =
-                course.major._id.toString() === student.major.toString();
-
-            if (!isAllowed) {
-                return res.status(403).json({
-                    message: "Access denied: wrong major"
-                });
-            }
-
-            return res.json(course);
-        }
-
-        return res.status(403).json({
-            message: "Forbidden"
-        });
-
-    } catch (error) {
-        console.error("FETCH COURSE ERROR:", error);
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-//get course material all statuses shown for admins and moderators
-//get course material only approved materials for students that are registed in the course
-
-exports.getCourseMaterials = async (req, res) => {
-    try {
-
-        const course = await Course.findById(req.params.id);
-
-        if (!course) {
-            return res.status(404).json({
-                message: "Course not found"
-            });
-        }
-
-        const user = req.user;
-
-        // 🎓 STUDENT → must match major BEFORE anything else
-        if (user.userType === "STUDENT") {
-
-            const student = user.data;
-
-            const isSameMajor =
-                course.major.toString() === student.major.toString();
-
-            if (!isSameMajor) {
-                return res.status(403).json({
-                    message: "Access denied: not your major"
-                });
-            }
-        }
-
-        // base filter
-        let filter = {
-            course: course._id
-        };
-
-        // 👑 ADMIN → all materials
-        if (user.userType === "ADMIN") {
-            // no filter
-        }
-
-        // 🎓 MODERATOR → all materials
-        else if (user.userType === "STUDENT" && user.role === "MODERATOR") {
-            // no filter
-        }
-
-        // 🎓 STUDENT → only approved
-        else if (user.userType === "STUDENT" && user.role === "STUDENT") {
-            filter.approvalStatus = "APPROVED";
-        }
-
-        // ❌ anything else
-        else {
-            return res.status(403).json({
-                message: "Forbidden"
-            });
-        }
-
-        const materials = await Material.find(filter)
-            .populate("uploadedBy", "name universityEmail")
-            .sort({createdAt: -1});
-
-        return res.json(materials);
-
-    } catch (error) {
-        console.error("FETCH COURSE MATERIALS ERROR:", error);
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-exports.deleteCourse = async (req, res) => {
-    try {
-        const courseId = req.params.id;
-
-        const course = await Course.findById(courseId);
-
-        if (!course) {
-            return res.status(404).json({
-                message: "Course not found"
-            });
-        }
-
-        // CHECK IF COURSE HAS MATERIALS
-        const hasMaterials = await Material.exists({
-            course: courseId
-        });
-
-        if (hasMaterials) {
-            return res.status(400).json({
-                message: "Cannot delete course. It has associated materials."
-            });
-        }
-
-        const studentUsingCourse = await Student.exists({
-            major: course.major,
-            academicYear: course.academicYear,
-            calendarYear: course.calendarYear
-        });
-
-        if (studentUsingCourse) {
-            return res.status(400).json({
-                message: "Cannot delete course. It is currently assigned to students."
-            });
-        }
-
-        await Course.findByIdAndDelete(courseId);
-
-        return res.json({
-            message: "Course deleted successfully"
-        });
-
-    } catch (error) {
-        console.error("DELETE COURSE ERROR:", error);
-
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
+    const course = await Course.create(await readCourse(req.body));
+    res.status(201).json({
+        message: "Course created successfully",
+        course: await withMajor(Course.findById(course._id))
+    });
 };
 
 exports.updateCourse = async (req, res) => {
-    try {
-        const courseId = req.params.id;
+    const course = found(await Course.findById(req.params.id), "Course");
+    course.set(await readCourse(req.body, {exceptId: req.params.id}));
+    await course.save();
+    res.json({
+        message: "Course updated successfully",
+        course: await withMajor(Course.findById(course._id))
+    });
+};
 
-        const {
-            name,
-            code,
-            description,
-            credits,
-            major,
-            academicYear,
-            calendarYear,
-            semester
-        } = req.body;
+exports.getAllCourses = async (req, res) => {
+    res.json(await withMajor(Course.find()).sort({createdAt: -1}));
+};
 
-        const course = await Course.findById(courseId);
+exports.getAllCoursesFiltered = async (req, res) => {
+    const {major, calendarYear, academicYear} = req.query;
+    const filter = {
+        ...(major && {major}),
+        ...(calendarYear && {calendarYear: Number(calendarYear)}),
+        ...(academicYear && {academicYear: Number(academicYear)})
+    };
+    res.json(await withMajor(Course.find(filter)).sort({academicYear: 1, semester: 1, name: 1}));
+};
 
-        if (!course) {
-            return res.status(404).json({
-                message: "Course not found"
-            });
-        }
+exports.getCoursesByMajor = async (req, res) => {
+    const {majorId} = req.params;
+    requireMajor(majorId, req.user);
+    res.json(await withMajor(Course.find({major: majorId})).sort({academicYear: 1, semester: 1}));
+};
 
-        if (
-            !name ||
-            !code ||
-            !major ||
-            !academicYear ||
-            !calendarYear ||
-            !credits ||
-            !semester
-        ) {
-            return res.status(400).json({
-                message: "Missing required fields"
-            });
-        }
+exports.getMyMajorCourses = async (req, res) => {
+    const {major, academicYear, calendarYear} = req.user.data;
+    res.json(await withMajor(Course.find({major, academicYear, calendarYear})).sort({semester: 1, code: 1}));
+};
 
-        const majorExists = await Major.findById(major);
+exports.getCourseById = async (req, res) => {
+    const course = found(await withMajor(Course.findById(req.params.id)), "Course");
+    requireMajor(course.major, req.user);
+    res.json(course);
+};
 
-        if (!majorExists) {
-            return res.status(404).json({
-                message: "Major not found"
-            });
-        }
+// Admins and moderators see every status; students only approved materials.
+exports.getCourseMaterials = async (req, res) => {
+    const course = await findCourseFor(req.params.id, req.user);
+    const filter = {course: course._id};
+    if (req.user.role === "STUDENT") filter.approvalStatus = "APPROVED";
 
-        const existingCourseByCode = await Course.findOne({
-            code,
-            _id: {$ne: courseId}
-        });
+    res.json(await Material.find(filter).populate("uploadedBy", "name fullName").sort({createdAt: -1}));
+};
 
-        if (existingCourseByCode) {
-            return res.status(409).json({
-                message: "Course code already exists"
-            });
-        }
-
-        const existingCourseByNameInMajor = await Course.findOne({
-            major,
-            name,
-            _id: {$ne: courseId}
-        });
-
-        if (existingCourseByNameInMajor) {
-            return res.status(409).json({
-                message: "Course name already exists in this major"
-            });
-        }
-
-        course.name = name;
-        course.code = code;
-        course.description = description || "";
-        course.credits = credits;
-        course.major = major;
-        course.academicYear = academicYear;
-        course.calendarYear = calendarYear;
-        course.semester = semester;
-
-        await course.save();
-
-        const populatedCourse = await Course.findById(course._id)
-            .populate("major", "name code");
-
-        return res.json({
-            message: "Course updated successfully",
-            course: populatedCourse
-        });
-
-    } catch (error) {
-        console.error("UPDATE COURSE ERROR:", error);
-
-        return res.status(500).json({
-            message: "Internal server error"
-        });
+exports.deleteCourse = async (req, res) => {
+    const course = found(await Course.findById(req.params.id), "Course");
+    if (await Material.exists({course: course._id})) {
+        throw new HttpError(400, "Cannot delete course. It has associated materials.");
     }
+
+    const {major, academicYear, calendarYear} = course;
+    if (await Student.exists({major, academicYear, calendarYear})) {
+        throw new HttpError(400, "Cannot delete course. It is currently assigned to students.");
+    }
+
+    await course.deleteOne();
+    res.json({message: "Course deleted successfully"});
 };

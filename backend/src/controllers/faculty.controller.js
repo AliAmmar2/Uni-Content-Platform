@@ -1,194 +1,46 @@
 const Faculty = require("../models/Faculty");
 const Major = require("../models/Major");
-const UniStudent = require("../models/Student");
-// Create a new faculty (Admin only)
+const Student = require("../models/Student");
+const HttpError = require("../utils/http-error");
+const {requireAll, requireUnique, found} = require("../utils/checks");
+
+const readFaculty = async (body = {}, options) => {
+    const {name, code, description} = body;
+    requireAll([name, code], "Name and code are required");
+    await requireUnique(Faculty, {name}, "Faculty name already exists", options);
+    await requireUnique(Faculty, {code}, "Faculty code already exists", options);
+    return {name, code, description: description || ""};
+};
+
 exports.createFaculty = async (req, res) => {
-    try {
-        const {name, code, description} = req.body;
-
-        // validation
-        if (!name || !code) {
-            return res.status(400).json({
-                message: "Name and code are required"
-            });
-        }
-
-        // check duplicated name
-        const existingFacultyByName = await Faculty.findOne({
-            name
-        });
-
-        if (existingFacultyByName) {
-            return res.status(409).json({
-                message: "Faculty name already exists"
-            });
-        }
-
-        // check duplicated code
-        const existingFacultyByCode = await Faculty.findOne({
-            code
-        });
-
-        if (existingFacultyByCode) {
-            return res.status(409).json({
-                message: "Faculty code already exists"
-            });
-        }
-
-        // create faculty
-        const faculty = await Faculty.create({
-            name,
-            code,
-            description: description || ""
-        });
-
-        return res.status(201).json(faculty);
-
-    } catch (error) {
-        console.error("CREATE FACULTY ERROR:", error);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
-    }
+    res.status(201).json(await Faculty.create(await readFaculty(req.body)));
 };
 
-// Get faculty by ID (details)
 exports.getFacultyById = async (req, res) => {
-    try {
-        const {id} = req.params;
-
-        const faculty = await Faculty.findById(id);
-
-        if (!faculty) {
-            return res.status(404).json({
-                message: "Faculty not found"
-            });
-        }
-
-        return res.json(faculty);
-
-    } catch (error) {
-        console.error("GET FACULTY BY ID ERROR:", error);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
-    }
+    res.json(found(await Faculty.findById(req.params.id), "Faculty"));
 };
 
-// Get all faculties (any authenticated user)
 exports.getAllFaculties = async (req, res) => {
-    try {
-        const faculties = await Faculty.find();
-        res.json(faculties);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({message: "Server error"});
-    }
+    res.json(await Faculty.find());
 };
 
-// Update faculty (Admin)
 exports.updateFaculty = async (req, res) => {
-    try {
-        const {id} = req.params;
-        const {name, code, description} = req.body;
-
-        // validation
-        if (!name || !code) {
-            return res.status(400).json({
-                message: "Name and code are required"
-            });
-        }
-
-        // check duplicated name
-        const existingFacultyByName = await Faculty.findOne({
-            name,
-            _id: {$ne: id}
-        });
-
-        if (existingFacultyByName) {
-            return res.status(400).json({
-                message: "Faculty name already exists"
-            });
-        }
-
-        // check duplicated code
-        const existingFacultyByCode = await Faculty.findOne({
-            code,
-            _id: {$ne: id}
-        });
-
-        if (existingFacultyByCode) {
-            return res.status(400).json({
-                message: "Faculty code already exists"
-            });
-        }
-
-        const faculty = await Faculty.findByIdAndUpdate(
-            id,
-            {
-                name,
-                code,
-                description: description || ""
-            },
-            {
-                new: true,
-                runValidators: true
-            }
-        );
-
-        if (!faculty) {
-            return res.status(404).json({
-                message: "Faculty not found"
-            });
-        }
-
-        return res.json(faculty);
-
-    } catch (error) {
-        console.error(error);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
-    }
+    const {id} = req.params;
+    const data = await readFaculty(req.body, {exceptId: id, status: 400});
+    res.json(found(await Faculty.findByIdAndUpdate(id, data, {new: true, runValidators: true}), "Faculty"));
 };
-// Delete faculty (Admin)
+
 exports.deleteFaculty = async (req, res) => {
-    try {
-        const {id} = req.params;
-
-        const faculty = await Faculty.findById(id);
-
-        if (!faculty) {
-            return res.status(404).json({
-                message: "Faculty not found"
-            });
-        }
-
-        const majorCount = await Major.countDocuments({faculty: id});
-        const studentCount = await UniStudent.countDocuments({faculty: id});
-
-        if (majorCount > 0 || studentCount > 0) {
-            return res.status(409).json({
-                message: "Cannot delete faculty because it has assigned majors or students",
-                majorCount,
-                studentCount
-            });
-        }
-
-        await Faculty.findByIdAndDelete(id);
-
-        res.json({
-            message: "Faculty deleted"
-        });
-
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            message: "Server error"
-        });
+    const faculty = found(await Faculty.findById(req.params.id), "Faculty");
+    const [majorCount, studentCount] = await Promise.all([
+        Major.countDocuments({faculty: faculty._id}),
+        Student.countDocuments({faculty: faculty._id})
+    ]);
+    if (majorCount || studentCount) {
+        throw new HttpError(409, "Cannot delete faculty because it has assigned majors or students",
+            {majorCount, studentCount});
     }
+
+    await faculty.deleteOne();
+    res.json({message: "Faculty deleted"});
 };

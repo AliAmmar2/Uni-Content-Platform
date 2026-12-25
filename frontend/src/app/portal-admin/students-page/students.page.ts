@@ -142,13 +142,7 @@ export class StudentsPage implements OnInit, AfterViewInit, OnDestroy {
         ) {
           this.toastr.success(
             'Student deleted successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           return;
@@ -160,13 +154,7 @@ export class StudentsPage implements OnInit, AfterViewInit, OnDestroy {
           this.toastr.error(
             studentDetails.error?.message ||
             'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
         }
       })
@@ -292,13 +280,7 @@ export class StudentsPage implements OnInit, AfterViewInit, OnDestroy {
 
                   this.toastr.success(
                     response?.message || 'Student password updated successfully',
-                    'Success',
-                    {
-                      positionClass: 'toast-top-right',
-                      progressBar: true,
-                      closeButton: true,
-                      timeOut: 3000
-                    }
+                    'Success'
                   );
 
                   dialogRef.close();
@@ -309,13 +291,7 @@ export class StudentsPage implements OnInit, AfterViewInit, OnDestroy {
 
                   this.toastr.error(
                     error?.error?.message || 'Something went wrong',
-                    'Cannot update password',
-                    {
-                      positionClass: 'toast-top-right',
-                      progressBar: true,
-                      closeButton: true,
-                      timeOut: 4000
-                    }
+                    'Cannot update password', { timeOut: 4000 }
                   );
                 }
               });

@@ -73,13 +73,7 @@ export class EditFacultyPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.success(
               'Faculty created successfully',
-              'Success',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 3000
-              }
+              'Success'
             );
 
             this.goToFacultiesPage();
@@ -90,13 +84,7 @@ export class EditFacultyPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.success(
               'Faculty updated successfully',
-              'Success',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 3000
-              }
+              'Success'
             );
 
             this.goToFacultiesPage();
@@ -110,13 +98,7 @@ export class EditFacultyPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.error(
               facultyDetailsState.error?.message || 'Something went wrong',
-              'Error',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 4000
-              }
+              'Error', { timeOut: 4000 }
             );
 
             return;

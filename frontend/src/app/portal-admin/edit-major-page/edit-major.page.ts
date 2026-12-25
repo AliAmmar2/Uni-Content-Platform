@@ -99,13 +99,7 @@ export class EditMajorPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.success(
               'Major created successfully',
-              'Success',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 3000
-              }
+              'Success'
             );
 
             this.goToMajorsPage();
@@ -116,13 +110,7 @@ export class EditMajorPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.success(
               'Major updated successfully',
-              'Success',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 3000
-              }
+              'Success'
             );
 
             this.goToMajorsPage();
@@ -136,13 +124,7 @@ export class EditMajorPage implements OnInit, OnDestroy {
             this.toastr.clear();
             this.toastr.error(
               majorDetailsState.error?.message || 'Something went wrong',
-              'Error',
-              {
-                positionClass: 'toast-top-right',
-                progressBar: true,
-                closeButton: true,
-                timeOut: 4000
-              }
+              'Error', { timeOut: 4000 }
             );
 
             return;

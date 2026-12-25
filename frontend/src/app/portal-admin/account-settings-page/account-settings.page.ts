@@ -148,13 +148,7 @@ export class AccountSettingsPage implements OnInit {
 
                   this.toastr.success(
                     response?.message || 'Password updated successfully',
-                    'Success',
-                    {
-                      positionClass: 'toast-top-right',
-                      progressBar: true,
-                      closeButton: true,
-                      timeOut: 3000
-                    }
+                    'Success'
                   );
 
                   dialogRef.close();
@@ -167,13 +161,7 @@ export class AccountSettingsPage implements OnInit {
 
                   this.toastr.error(
                     error?.error?.message || 'Something went wrong',
-                    'Cannot update password',
-                    {
-                      positionClass: 'toast-top-right',
-                      progressBar: true,
-                      closeButton: true,
-                      timeOut: 4000
-                    }
+                    'Cannot update password', { timeOut: 4000 }
                   );
                 }
               });

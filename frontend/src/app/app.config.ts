@@ -1,5 +1,6 @@
-import { APP_INITIALIZER, ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
 import { fas } from '@fortawesome/free-solid-svg-icons';
@@ -11,6 +12,7 @@ import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 
 import { routes } from './app.routes';
+import { authInterceptor } from './shared/auth.interceptor';
 
 /* STUDENT */
 import { STUDENT_KEY, studentReducers } from './student/+state/student.reducer';
@@ -109,6 +111,8 @@ export const appConfig: ApplicationConfig = {
 
     provideBrowserGlobalErrorListeners(),
 
+    provideHttpClient(withInterceptors([authInterceptor])),
+
     provideToastr({
       positionClass: 'toast-top-right',
       progressBar: true,
@@ -126,7 +130,7 @@ export const appConfig: ApplicationConfig = {
 
     provideStoreDevtools({
       maxAge: 25,
-      logOnly: false,
+      logOnly: !isDevMode(),
       autoPause: true,
       trace: false
     }),

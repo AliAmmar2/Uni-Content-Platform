@@ -1,8 +1,7 @@
-const express = require("express");
-const router = express.Router();
-const { getDashboard } = require("../controllers/dashboard.controller");
-const protect  = require("../middleware/student-auth.middleware");
+const router = require("express").Router();
+const {getDashboard} = require("../controllers/dashboard.controller");
+const {studentOnly} = require("../middleware/auth");
 
-router.get("/", protect, getDashboard);
+router.get("/", studentOnly, getDashboard);
 
 module.exports = router;

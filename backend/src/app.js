@@ -2,94 +2,43 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db.config");
-
-const authRoutes = require("./routes/auth.routes");
-const adminAuthRoutes = require("./routes/admin-auth.routes");
-const adminRoutes = require("./routes/admin.routes");
-const dashboardRoutes = require("./routes/dashboard.routes");
-const facultyRoutes = require("./routes/faculty.routes");
-const majorRoutes = require("./routes/major.routes");
-const courseRoutes = require("./routes/course.routes");
-const materialRoutes = require("./routes/material.routes");
-const studentRoutes = require("./routes/students.routes");
-const courseAnnouncementRoutes = require("./routes/course-announcement.routes");
-
-const authMiddleware = require("./middleware/student-auth.middleware");
+const errorHandler = require("./middleware/error-handler");
 
 const app = express();
 
 app.set("trust proxy", 1);
-// =========================
-// Middleware
-// =========================
 app.use(cors({
     origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
 }));
-
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
-
-// =========================
-// Database Connection
-// =========================
-connectDB();
-
-// =========================
-// Routes
-// =========================
-// =========================
 
 app.get("/health", (req, res) => {
     res.json({status: "OK", timestamp: new Date().toISOString()});
 });
 
-app.use("/students", studentRoutes);
-app.use("/admin", adminAuthRoutes);
-app.use("/admins", adminRoutes);
-app.use("/auth", authRoutes);
-app.use("/dashboard", dashboardRoutes);
-app.use("/faculties", facultyRoutes);
-app.use("/majors", majorRoutes);
-app.use("/courses", courseRoutes);
-app.use("/announcementCourses", courseAnnouncementRoutes);
-app.use("/materials", materialRoutes);
+app.use("/auth", require("./routes/auth.routes"));
+app.use("/admin", require("./routes/admin-auth.routes"));
+app.use("/admins", require("./routes/admin.routes"));
+app.use("/students", require("./routes/students.routes"));
+app.use("/dashboard", require("./routes/dashboard.routes"));
+app.use("/faculties", require("./routes/faculty.routes"));
+app.use("/majors", require("./routes/major.routes"));
+app.use("/courses", require("./routes/course.routes"));
+app.use("/announcementCourses", require("./routes/course-announcement.routes"));
+app.use("/materials", require("./routes/material.routes"));
 
-// =========================
-// Protected Test Route
-// =========================
-app.get("/protected/test", authMiddleware, (req, res) => {
-    res.json({message: "Protected route works"});
-});
-
-console.log("JWT_SECRET:", process.env.JWT_ACCESS_SECRET);
-console.log("JWT_REFRESH_SECRET:", process.env.JWT_REFRESH_SECRET);
-
-// =========================
-// 404 Handler
-// =========================
 app.use((req, res) => {
     res.status(404).json({message: "Route not found"});
 });
+app.use(errorHandler);
 
-// =========================
-// Global Error Handler
-// =========================
-app.use((err, req, res, next) => {
-    console.error("ERROR:", err);
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+    connectDB();
+    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
 
-    res.status(500).json({
-        message: "Internal server error",
-        ...(process.env.NODE_ENV === "development" && {error: err.message})
-    });
-});
-
-// =========================
-// Start Server
-// =========================
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+module.exports = app;

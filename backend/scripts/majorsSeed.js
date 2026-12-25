@@ -5,7 +5,6 @@ require("dotenv").config({
 const mongoose = require("mongoose");
 const Major = require("../src/models/Major");
 
-console.log("Mongo URI:", process.env.MONGO_URI);
 
 async function seedMajors() {
     try {

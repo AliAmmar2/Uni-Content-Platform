@@ -1,414 +1,129 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-
 const Student = require("../models/Student");
 const OfficialStudent = require("../models/OfficialStudent");
+const HttpError = require("../utils/http-error");
+const loginLock = require("../utils/login-lock");
+const tokens = require("../utils/jwt");
+const {sendVerificationEmail, sendPasswordResetEmail} = require("../utils/email");
+const {validateUniversityEmail, validateUniversityId} = require("../utils/validation");
+const {requireText, requirePassword, found} = require("../utils/checks");
 
-const {
-  generateAccessToken,
-  generateRefreshToken,
-  generateEmailVerificationToken,
-  generatePasswordResetToken
-} = require("../utils/jwt");
-
-const {
-  sendVerificationEmail,
-  sendPasswordResetEmail
-} = require("../utils/email");
-
-const {
-  validateUniversityEmail,
-  validateUniversityId
-} = require("../utils/validation");
+const verifyLink = (token, secret, expired, invalid) => {
+    try {
+        return jwt.verify(token, secret);
+    } catch (error) {
+        throw error.name === "TokenExpiredError" ? expired : invalid;
+    }
+};
 
 exports.register = async (req, res) => {
-  try {
-    const {
-      universityEmail,
-      universityId,
-      password,
-      confirmPassword
-    } = req.body;
-
-    if (!universityEmail || !universityId || !password || !confirmPassword) {
-      return res.status(400).json({
-        message: "Missing required fields"
-      });
-    }
+    const {universityEmail, universityId, password, confirmPassword} = req.body ?? {};
+    requireText([universityEmail, universityId, password, confirmPassword], "Missing required fields");
 
     const email = universityEmail.toLowerCase().trim();
     const id = universityId.trim();
 
-    if (!validateUniversityEmail(email)) {
-      return res.status(400).json({
-        message: "Invalid university email"
-      });
+    if (!validateUniversityEmail(email)) throw new HttpError(400, "Invalid university email");
+    if (!validateUniversityId(id)) throw new HttpError(400, "Invalid university ID");
+    if (password !== confirmPassword) throw new HttpError(400, "Passwords do not match");
+    requirePassword(password);
+
+    const existing = await Student.findOne({$or: [{universityEmail: email}, {universityId: id}]});
+    if (existing?.emailVerified) throw new HttpError(409, "Account already exists");
+    if (existing) {
+        return res.json({message: "Account exists but not verified. Please check your email."});
     }
 
-    if (!validateUniversityId(id)) {
-      return res.status(400).json({
-        message: "Invalid university ID"
-      });
-    }
+    const official = await OfficialStudent.findOne({universityEmail: email, universityId: id});
+    if (!official) throw new HttpError(403, "Registration not allowed");
 
-    if (password !== confirmPassword) {
-      return res.status(400).json({
-        message: "Passwords do not match"
-      });
-    }
-
-    if (password.length < 8) {
-      return res.status(400).json({
-        message: "Password must be at least 8 characters"
-      });
-    }
-
-    const existingUser = await Student.findOne({
-      $or: [
-        { universityEmail: email },
-        { universityId: id }
-      ]
+    const {name, faculty, major, academicYear, calendarYear} = official;
+    const student = await Student.create({
+        universityId: official.universityId,
+        universityEmail: official.universityEmail,
+        name, faculty, major, academicYear, calendarYear,
+        passwordHash: await bcrypt.hash(password, 12)
     });
 
-    if (existingUser) {
-      if (!existingUser.emailVerified) {
-        return res.status(200).json({
-          message: "Account exists but not verified. Please check your email."
-        });
-      }
-
-      return res.status(409).json({
-        message: "Account already exists"
-      });
-    }
-
-    const officialStudent = await OfficialStudent.findOne({
-      universityEmail: email,
-      universityId: id
-    });
-
-    if (!officialStudent) {
-      return res.status(403).json({
-        message: "Registration not allowed"
-      });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    let user;
-
-    try {
-      user = await Student.create({
-        universityId: officialStudent.universityId,
-        universityEmail: officialStudent.universityEmail,
-        name: officialStudent.name,
-        faculty: officialStudent.faculty,
-        major: officialStudent.major,
-        academicYear: officialStudent.academicYear,
-        calendarYear: officialStudent.calendarYear,
-        role: "STUDENT",
-        passwordHash
-      });
-    } catch (err) {
-      if (err.code === 11000) {
-        return res.status(409).json({
-          message: "Account already exists"
-        });
-      }
-
-      throw err;
-    }
-
-    const verificationToken = generateEmailVerificationToken(user);
-
-    const verificationLink =
-        `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
-
-    console.log("VERIFY LINK:", verificationLink);
-
-    await sendVerificationEmail(user.universityEmail, verificationLink);
-
-    return res.status(201).json({
-      message: "Registration successful. Please verify your email."
-    });
-
-  } catch (error) {
-    console.error("REGISTER ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message
-    });
-  }
+    await sendVerificationEmail(student.universityEmail, tokens.emailVerificationLink(student));
+    res.status(201).json({message: "Registration successful. Please verify your email."});
 };
 
 exports.verifyEmail = async (req, res) => {
-  try {
-    const { token } = req.body;
+    const {token} = req.body ?? {};
+    requireText([token], "Token is required");
 
-    if (!token) {
-      return res.status(400).json({
-        message: "Token is required"
-      });
-    }
+    const decoded = verifyLink(token, process.env.JWT_EMAIL_SECRET,
+        new HttpError(401, "Verification link expired"),
+        new HttpError(400, "Invalid verification token"));
+    if (decoded.type !== "email-verification") throw new HttpError(403, "Invalid token type");
 
-    const decoded = jwt.verify(token, process.env.JWT_EMAIL_SECRET);
+    const student = found(await Student.findById(decoded.id), "User");
+    student.emailVerified = true;
+    // Must not reactivate a student who was suspended in the meantime.
+    if (student.status === "PENDING_VERIFICATION") student.status = "ACTIVE";
+    await student.save();
 
-    if (decoded.type !== "email-verification") {
-      return res.status(403).json({
-        message: "Invalid token type"
-      });
-    }
-
-    const user = await Student.findById(decoded.id);
-
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found"
-      });
-    }
-
-    user.emailVerified = true;
-    user.status = "ACTIVE";
-
-    await user.save();
-
-    return res.json({
-      message: "Email verified successfully"
-    });
-
-  } catch (error) {
-    if (error.name === "TokenExpiredError") {
-      return res.status(401).json({
-        message: "Verification link expired"
-      });
-    }
-
-    if (error.name === "JsonWebTokenError") {
-      return res.status(400).json({
-        message: "Invalid verification token"
-      });
-    }
-
-    return res.status(500).json({
-      message: "Internal server error"
-    });
-  }
+    res.json({message: "Email verified successfully"});
 };
 
 exports.login = async (req, res) => {
-  try {
-    const {
-      universityEmail,
-      universityId,
-      password
-    } = req.body;
+    const {universityEmail, universityId, password} = req.body ?? {};
+    requireText([universityEmail, universityId, password], "Missing credentials");
 
-    if (!universityEmail || !universityId || !password) {
-      return res.status(400).json({
-        message: "Missing credentials"
-      });
-    }
-
-    const email = universityEmail.toLowerCase().trim();
-    const id = universityId.trim();
-
-    const user = await Student.findOne({
-      universityEmail: email
-    })
+    const student = await Student.findOne({universityEmail: universityEmail.toLowerCase().trim()})
         .populate("faculty", "name")
         .populate("major", "name");
 
-    if (!user) {
-      return res.status(404).json({
-        message: "Email not registered. Please sign up."
-      });
+    if (!student) throw new HttpError(404, "Email not registered. Please sign up.");
+    if (student.universityId !== universityId.trim()) throw new HttpError(401, "University ID is wrong");
+    loginLock.requireUnlocked(student);
+
+    if (!await bcrypt.compare(password, student.passwordHash)) {
+        await loginLock.recordFailure(student);
+        throw new HttpError(401, "Wrong credentials");
     }
+    if (!student.emailVerified) throw new HttpError(403, "Please verify your email");
+    if (student.status !== "ACTIVE") throw new HttpError(403, "Account inactive");
 
-    if (String(user.universityId).trim() !== id) {
-      return res.status(401).json({
-        message: "University ID is wrong"
-      });
-    }
+    loginLock.clear(student);
+    await student.save();
 
-    if (user.isLocked) {
-      return res.status(423).json({
-        message: "Account locked. Please try again later."
-      });
-    }
-
-    const validPassword = await bcrypt.compare(
-        password,
-        user.passwordHash
-    );
-
-    if (!validPassword) {
-      user.loginAttempts = (user.loginAttempts || 0) + 1;
-
-      if (user.loginAttempts >= 5) {
-        user.lockUntil = Date.now() + 15 * 60 * 1000;
-      }
-
-      await user.save();
-
-      return res.status(401).json({
-        message: "Wrong credentials"
-      });
-    }
-
-    if (!user.emailVerified) {
-      return res.status(403).json({
-        message: "Please verify your email"
-      });
-    }
-
-    if (user.status !== "ACTIVE") {
-      return res.status(403).json({
-        message: "Account inactive"
-      });
-    }
-
-    user.loginAttempts = 0;
-    user.lockUntil = undefined;
-
-    await user.save();
-
-    const accessToken = generateAccessToken(user);
-    const refreshToken = generateRefreshToken(user);
-
-    return res.json({
-      accessToken,
-      refreshToken,
-      user
+    res.json({
+        accessToken: tokens.generateAccessToken(student),
+        refreshToken: tokens.generateRefreshToken(student),
+        user: student
     });
-
-  } catch (error) {
-    console.error("LOGIN ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message
-    });
-  }
 };
 
 exports.forgotPassword = async (req, res) => {
-  try {
-    const { universityEmail } = req.body;
+    const {universityEmail} = req.body ?? {};
+    requireText([universityEmail], "University email is required");
 
-    if (!universityEmail) {
-      return res.status(400).json({
-        message: "University email is required"
-      });
-    }
+    const student = await Student.findOne({universityEmail: universityEmail.toLowerCase().trim()});
+    if (student) await sendPasswordResetEmail(student.universityEmail, tokens.passwordResetLink(student));
 
-    const user = await Student.findOne({
-      universityEmail: universityEmail
-        .toLowerCase()
-        .trim()
-    });
-
-    if (!user) {
-      return res.status(200).json({
-        message:
-          "If the account exists, a password reset email has been sent"
-      });
-    }
-
-    const resetToken =
-      generatePasswordResetToken(user);
-
-    const resetLink =
-      `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
-
-    await sendPasswordResetEmail(
-      user.universityEmail,
-      resetLink
-    );
-
-    return res.status(200).json({
-      message:
-        "If the account exists, a password reset email has been sent"
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      message: "Internal server error"
-    });
-  }
+    res.json({message: "If the account exists, a password reset email has been sent"});
 };
 
 exports.resetPassword = async (req, res) => {
-  try {
-    const { token, password } = req.body;
+    const {token, password} = req.body ?? {};
+    requireText([token, password], "Token and password are required");
+    requirePassword(password);
 
-    if (!token || !password) {
-      return res.status(400).json({
-        message: "Token and password are required"
-      });
+    const decoded = verifyLink(token, process.env.JWT_RESET_SECRET,
+        new HttpError(400, "Reset link has expired"),
+        new HttpError(400, "Invalid reset token"));
+    if (decoded.type !== "password-reset") throw new HttpError(400, "Invalid token");
+
+    const student = found(await Student.findById(decoded.id), "User");
+    if (decoded.password !== tokens.passwordFingerprint(student)) {
+        throw new HttpError(400, "Reset link has already been used");
     }
 
-    if (password.length < 8) {
-      return res.status(400).json({
-        message:
-          "Password must be at least 8 characters"
-      });
-    }
+    student.passwordHash = await bcrypt.hash(password, 12);
+    await student.save();
 
-    const decoded = jwt.verify(
-  token,
-  process.env.JWT_RESET_SECRET
-);
-
-    if (decoded.type !== "password-reset") {
-      return res.status(400).json({
-        message: "Invalid token"
-      });
-    }
-
-    const user = await Student.findById(
-      decoded.id
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found"
-      });
-    }
-
-    user.passwordHash = await bcrypt.hash(
-      password,
-      12
-    );
-
-    await user.save();
-
-    return res.status(200).json({
-      message:
-        "Password reset successfully"
-    });
-
-  } catch (error) {
-    if (error.name === "TokenExpiredError") {
-      return res.status(400).json({
-        message:
-          "Reset link has expired"
-      });
-    }
-
-    if (error.name === "JsonWebTokenError") {
-      return res.status(400).json({
-        message:
-          "Invalid reset token"
-      });
-    }
-
-    console.error(error);
-
-    return res.status(500).json({
-      message: "Internal server error"
-    });
-  }
+    res.json({message: "Password reset successfully"});
 };

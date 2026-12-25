@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { MajorModel } from './models/major-item.model';
 import { MajorDetailsModel } from './models/major-details.model';
@@ -12,58 +12,42 @@ export class MajorClient {
   constructor(private http: HttpClient) {
   }
 
-  private getAuthOptions() {
-    const token = localStorage.getItem('accessToken');
-
-    return {
-      headers: new HttpHeaders({
-        Authorization: `Bearer ${token}`
-      })
-    };
-  }
-
   public getMajorsByFaculty(facultyId: string): Observable<MajorModel[]> {
     return this.http.get<MajorModel[]>(
-      `${this.API_URL}/faculty/${facultyId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/faculty/${facultyId}`
     );
   }
 
 
   public getMajors(): Observable<MajorModel[]> {
     return this.http.get<MajorModel[]>(
-      this.API_URL,
-      this.getAuthOptions()
+      this.API_URL
     );
   }
 
   public getMajorById(id: string): Observable<MajorDetailsModel> {
     return this.http.get<MajorDetailsModel>(
-      `${this.API_URL}/${id}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${id}`
     );
   }
 
   public createMajor(dto: any): Observable<any> {
     return this.http.post(
       this.API_URL,
-      dto,
-      this.getAuthOptions()
+      dto
     );
   }
 
   public updateMajor(id: string, dto: any): Observable<any> {
     return this.http.put(
       `${this.API_URL}/${id}`,
-      dto,
-      this.getAuthOptions()
+      dto
     );
   }
 
   public deleteMajor(id: string): Observable<any> {
     return this.http.delete(
-      `${this.API_URL}/${id}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${id}`
     );
   }
 }

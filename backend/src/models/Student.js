@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const hidePassword = require("../utils/hide-password");
 
 const StudentSchema = new mongoose.Schema({
   universityId: {
@@ -67,10 +68,6 @@ const StudentSchema = new mongoose.Schema({
     required: true
   },
 
-  resetPasswordToken: String,
-
-  resetPasswordExpires: Date,
-
   lastLogin: Date,
 
   loginAttempts: {
@@ -79,11 +76,7 @@ const StudentSchema = new mongoose.Schema({
   },
 
   lockUntil: Date
-}, { timestamps: true });
-
-StudentSchema.virtual("isLocked").get(function () {
-  return !!(this.lockUntil && this.lockUntil > Date.now());
-});
+}, { timestamps: true, ...hidePassword });
 
 module.exports =
   mongoose.models.Student ||

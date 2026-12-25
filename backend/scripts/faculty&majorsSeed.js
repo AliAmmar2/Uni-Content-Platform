@@ -7,7 +7,6 @@ const Student = require("../src/models/Student");
 const Faculty    = require("../src/models/Faculty");
 const Major      = require("../src/models/Major");
 
-console.log("Mongo URI:", process.env.MONGO_URI);
 
 async function seed() {
   await mongoose.connect(process.env.MONGO_URI);

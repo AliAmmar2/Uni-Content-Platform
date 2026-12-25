@@ -6,7 +6,6 @@ const mongoose = require("mongoose");
 
 const Faculty = require("../src/models/Faculty");
 
-console.log("Mongo URI:", process.env.MONGO_URI);
 
 async function seedFaculties() {
 

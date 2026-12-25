@@ -23,16 +23,6 @@ export class MaterialClient {
   constructor(private http: HttpClient) {
   }
 
-  private getAuthOptions() {
-    const token = localStorage.getItem('accessToken');
-
-    return {
-      headers: new HttpHeaders({
-        Authorization: `Bearer ${token}`
-      })
-    };
-  }
-
   public getUploadSignature(
     filename: string,
     mimeType: string,
@@ -41,7 +31,6 @@ export class MaterialClient {
     return this.http.get<UploadSignatureResponseModel>(
       `${this.API_URL}/upload-signature`,
       {
-        ...this.getAuthOptions(),
         params: {
           filename,
           mimeType,
@@ -71,16 +60,14 @@ export class MaterialClient {
   ): Observable<MaterialResponseModel> {
     return this.http.post<MaterialResponseModel>(
       `${this.API_URL}`,
-      payload,
-      this.getAuthOptions()
+      payload
     );
   }
 
 
   public getApprovedMaterialsByCourse(courseId: string): Observable<MaterialModel[]> {
     return this.http.get<MaterialModel[]>(
-      `${this.API_URL}/course/${courseId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/course/${courseId}`
     );
   }
 
@@ -89,8 +76,7 @@ export class MaterialClient {
     courseId: string
   ): Observable<MaterialModel[]> {
     return this.http.get<MaterialModel[]>(
-      `${this.API_URL}/course/${courseId}/pending`,
-      this.getAuthOptions()
+      `${this.API_URL}/course/${courseId}/pending`
     );
   }
 
@@ -101,7 +87,6 @@ export class MaterialClient {
     return this.http.get<{ url: string }>(
       `${this.API_URL}/${materialId}/access`,
       {
-        ...this.getAuthOptions(),
         params: {
           mode
         }
@@ -115,8 +100,7 @@ export class MaterialClient {
   ): Observable<MaterialResponseModel> {
     return this.http.put<MaterialResponseModel>(
       `${this.API_URL}/${materialId}/review`,
-      payload,
-      this.getAuthOptions()
+      payload
     );
   }
 
@@ -124,8 +108,7 @@ export class MaterialClient {
     materialId: string
   ): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(
-      `${this.API_URL}/${materialId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${materialId}`
     );
   }
 }

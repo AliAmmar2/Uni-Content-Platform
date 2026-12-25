@@ -1,36 +1,17 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const controller = require("../controllers/students.controller");
+const {studentOnly, adminOnly, superAdminOnly} = require("../middleware/auth");
+const limits = require("../middleware/rate-limits");
 
-const adminAuthMiddleware = require("../middleware/admin-auth.middleware");
-const studentController = require("../controllers/students.controller");
-const {allowStudentOrAdminRole} = require("../middleware/allow-by-role-middleware-auth");
-const adminController = require("../controllers/admin.controller");
-const studentAuth = require("../middleware/student-auth.middleware");
+router.post("/email-by-university-id", limits.emailLookup, controller.getEmailByUniversityId);
+router.get("/me", studentOnly, controller.getMe);
+router.put("/me/password", studentOnly, controller.changeOwnPassword);
 
-router.post(
-    "/email-by-university-id",
-    studentController.getEmailByUniversityId
-);
-
-router.put(
-    "/me/password",
-    studentAuth,
-    studentController.changeOwnPassword
-);
-
-router.get("/me", studentAuth, studentController.getMe);
-
-router.use(adminAuthMiddleware);
-
-router.put(
-    "/:id/password-by-super-admin",
-    allowStudentOrAdminRole([], ["super_admin"]),
-    studentController.updatePasswordBySuperAdmin
-);
-router.get("/", studentController.getStudents);
-router.get("/:id", studentController.getStudentById);
-router.post("/", studentController.createStudent);
-router.put("/:id", studentController.updateStudent);
-router.delete("/:id", studentController.deleteStudent);
+router.put("/:id/password-by-super-admin", superAdminOnly, controller.updatePasswordBySuperAdmin);
+router.get("/", adminOnly, controller.getStudents);
+router.post("/", adminOnly, controller.createStudent);
+router.get("/:id", adminOnly, controller.getStudentById);
+router.put("/:id", adminOnly, controller.updateStudent);
+router.delete("/:id", adminOnly, controller.deleteStudent);
 
 module.exports = router;

@@ -22,16 +22,6 @@ export class CourseAnnouncementClient {
   constructor(private http: HttpClient) {
   }
 
-  private getAuthOptions() {
-    const token = localStorage.getItem('accessToken');
-
-    return {
-      headers: new HttpHeaders({
-        Authorization: `Bearer ${token}`
-      })
-    };
-  }
-
   public getImageUploadSignature(
     filename: string,
     mimeType: string,
@@ -40,7 +30,6 @@ export class CourseAnnouncementClient {
     return this.http.get<AnnouncementUploadSignatureResponseModel>(
       `${this.API_URL}/image-upload-signature`,
       {
-        ...this.getAuthOptions(),
         params: {
           filename,
           mimeType,
@@ -70,8 +59,7 @@ export class CourseAnnouncementClient {
   ): Observable<AnnouncementResponseModel> {
     return this.http.post<AnnouncementResponseModel>(
       `${this.API_URL}`,
-      payload,
-      this.getAuthOptions()
+      payload
     );
   }
 
@@ -79,8 +67,7 @@ export class CourseAnnouncementClient {
     courseId: string
   ): Observable<CoursesAnnouncementModel[]> {
     return this.http.get<CoursesAnnouncementModel[]>(
-      `${this.API_URL}/course/${courseId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/course/${courseId}`
     );
   }
 
@@ -90,8 +77,7 @@ export class CourseAnnouncementClient {
   ): Observable<AnnouncementResponseModel> {
     return this.http.put<AnnouncementResponseModel>(
       `${this.API_URL}/${announcementId}`,
-      payload,
-      this.getAuthOptions()
+      payload
     );
   }
 
@@ -99,8 +85,7 @@ export class CourseAnnouncementClient {
     announcementId: string
   ): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(
-      `${this.API_URL}/${announcementId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${announcementId}`
     );
   }
 
@@ -108,8 +93,7 @@ export class CourseAnnouncementClient {
     announcementId: string
   ): Observable<CoursesAnnouncementModel> {
     return this.http.get<CoursesAnnouncementModel>(
-      `${this.API_URL}/${announcementId}`,
-      this.getAuthOptions()
+      `${this.API_URL}/${announcementId}`
     );
   }
 }

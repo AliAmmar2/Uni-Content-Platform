@@ -127,13 +127,7 @@ export class AdminsPage implements OnInit, AfterViewInit, OnDestroy {
         if (detailsState.status === AdminStatusEnum.deleteSuccess) {
           this.toastr.success(
             'Admin deleted successfully',
-            'Success',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 3000
-            }
+            'Success'
           );
 
           return;
@@ -142,13 +136,7 @@ export class AdminsPage implements OnInit, AfterViewInit, OnDestroy {
         if (detailsState.status === AdminStatusEnum.deleteFailure) {
           this.toastr.error(
             detailsState.error?.message || 'Something went wrong',
-            'Error',
-            {
-              positionClass: 'toast-top-right',
-              progressBar: true,
-              closeButton: true,
-              timeOut: 4000
-            }
+            'Error', { timeOut: 4000 }
           );
         }
       })

@@ -42,13 +42,6 @@ export class PortalAdminPage implements OnInit {
 
   private ngxMdDialogService = inject(NgxMdDialogService);
   ngOnInit(): void {
-    const accessToken = localStorage.getItem('accessToken');
-
-    if (!accessToken) {
-      void this.router.navigate(['/login']);
-      return;
-    }
-
     this.adminId = this.activatedRoute.snapshot.paramMap.get('id');
 
     this.store.dispatch(AdminActions.loadMe());
@@ -80,10 +73,6 @@ export class PortalAdminPage implements OnInit {
 
   public logout() {
     localStorage.removeItem('accessToken');
-    // this.store.dispatch(AdminActions.resetAdminState());
-    // this.store.dispatch(MajorActions.resetMajorState());
-    // this.store.dispatch(FacultyActions.resetFacultyState());
-    // this.store.dispatch(StudentActions.resetStudentState());
     this.subscription$.unsubscribe();
     this.dashboardUiService.clearMenu();
     void this.router.navigate(['/admin-@-access']);

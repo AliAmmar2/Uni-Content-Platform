@@ -5,7 +5,6 @@ require("dotenv").config({
 const mongoose = require("mongoose");
 const Course = require("../src/models/Course");
 
-console.log("Mongo URI:", process.env.MONGO_URI);
 
 async function seedCourses() {
   try {
